@@ -1,4 +1,4 @@
-package com.contract_analyzer.contract_analyzer_api.infrastructure.resource.config;
+package com.contract_analyzer.contract_analyzer_api.infrastructure.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
