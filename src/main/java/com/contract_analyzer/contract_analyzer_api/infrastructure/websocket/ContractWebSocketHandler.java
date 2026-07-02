@@ -66,10 +66,27 @@ public class ContractWebSocketHandler
     }
 
     @Override
+    public void handleTransportError(
+            WebSocketSession session,
+            Throwable exception) {
+
+        log.error(
+                "Erro websocket",
+                exception
+        );
+    }
+
+    @Override
     public void afterConnectionClosed(
             WebSocketSession session,
             CloseStatus status) {
-        log.info("Cliente desconectado: {}", session.getId());
+
+        log.info(
+                "Cliente desconectado: {} - {}",
+                session.getId(),
+                status
+        );
+
         sessionManager.remove(session);
     }
 }

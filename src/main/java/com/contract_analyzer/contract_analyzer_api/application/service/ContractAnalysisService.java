@@ -25,7 +25,7 @@ public class ContractAnalysisService {
     @Async
     public void process(
             WebSocketSession session,
-            AnalyzeRequest request) throws IOException {
+            AnalyzeRequest request) {
 
         try {
 
@@ -35,29 +35,65 @@ public class ContractAnalysisService {
                     "uploading"
             );
 
-            String summary =
-                    pythonApiClient.summarize(
-                            request
-                    );
+            pythonApiClient
+                    .summarize(request)
+                    .doOnComplete(() -> {
 
-            sendChunk(
-                    session,
-                    request.getId(),
-                    summary
-            );
+                        try {
 
-            sendDone(
-                    session,
-                    request.getId()
-            );
+                            sendDone(
+                                    session,
+                                    request.getId()
+                            );
+
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+
+                    })
+                    .doOnError(error -> {
+
+                        try {
+
+                            sendError(
+                                    session,
+                                    request.getId(),
+                                    error.getMessage()
+                            );
+
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+
+                    })
+                    .subscribe(chunk -> {
+
+                        try {
+
+                            sendChunk(
+                                    session,
+                                    request.getId(),
+                                    chunk + "\n"
+                            );
+
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+
+                    });
 
         } catch (Exception ex) {
 
-            sendError(
-                    session,
-                    request.getId(),
-                    ex.getMessage()
-            );
+            try {
+
+                sendError(
+                        session,
+                        request.getId(),
+                        ex.getMessage()
+                );
+
+            } catch (IOException ignored) {
+            }
         }
     }
     private void sendStatus(
@@ -91,11 +127,14 @@ public class ContractAnalysisService {
                         .delta(delta)
                         .build();
 
-        session.sendMessage(
-                new TextMessage(
-                        mapper.writeValueAsString(response)
-                )
-        );
+        synchronized (session) {
+
+            session.sendMessage(
+                    new TextMessage(
+                            mapper.writeValueAsString(response)
+                    )
+            );
+        }
     }
 
     private void sendDone(
